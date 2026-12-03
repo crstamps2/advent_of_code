@@ -1,27 +1,33 @@
-# Same output as solution.rb, but instead of simulating every step around the track
-# it adds up the distance between consecutive waypoints (about 6 steps per character).
-program = File.read('input.txt').chomp
-steps = program.tr('roygbv', "\0-\5").bytes # position on the track, r=0 .. v=5
+# Same output as solution.rb, but faster: instead of walking the track one waypoint at a
+# time (and re-sorting the program for part 2), do the arithmetic directly.
+#
+# The track is the 6-cycle r o y g b v. Going from waypoint p to waypoint t costs
+# ((t - p - 1) % 6) + 1 steps (6 when staying on the same waypoint, i.e. a full lap),
+# starting from 'r'. Part 2 only needs the letter counts: the longest route visits the
+# colors in the fixed order r v b g y o, so each color's run costs 6 per repeat and the
+# hop between runs costs 5 (the longest possible hop between different waypoints).
+STEPS = 6
 
-# Steps from one waypoint to the next one are (to - from - 1) % 6 + 1,
-# so 1..6 and staying put costs a full lap. Written inline to avoid a call per character.
-position = 0
-part1 = 0
-steps.each do |step|
-  part1 += (step - position - 1) % 6 + 1
-  position = step
+# Map letters to their position on the track (r=0 ... v=5).
+program = File.read('input.txt').chomp.tr('roygbv', "\0\1\2\3\4\5")
+
+# Part 1: total steps for the program as written.
+previous = 0
+total = program.size
+program.each_byte do |position|
+  total += (position - previous - 1) % STEPS
+  previous = position
 end
-puts part1
+puts total
 
-# Part 2's order is fixed (r, then v, b, g, y, o), so each color is visited as one group:
-# one trip to reach it, then a full lap per extra copy. Counting avoids sorting the program.
-position = 0
-part2 = 0
-[0, 5, 4, 3, 2, 1].each do |step|
-  count = program.count('roygbv'[step])
+# Part 2: total steps for the best (longest) reordering, from letter counts only.
+previous = 0
+total = 0
+[0, 5, 4, 3, 2, 1].each do |position|
+  count = program.count(position.chr)
   next if count.zero?
 
-  part2 += (step - position - 1) % 6 + 1 + 6 * (count - 1)
-  position = step
+  total += (position - previous - 1) % STEPS + 1 + (count - 1) * STEPS
+  previous = position
 end
-puts part2
+puts total
